@@ -14,7 +14,7 @@ SITE = {
     "instagram": "https://www.instagram.com/zip_gen/",  # full page address
     "linkedin": "https://www.linkedin.com/company/144330169/",   # full page address
     "github": "",
-    "url": "",        # the live address, once known
+    "url": "https://zipnow-website.onrender.com",        # the live address, once known
 }
 
 NAV = [("ai.html", "AI"), ("space.html", "Space"), ("quantum.html", "Quantum"), ("about.html", "Company")]
