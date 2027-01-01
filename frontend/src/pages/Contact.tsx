@@ -6,7 +6,7 @@ type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
 export function Contact() {
   const [status, setStatus] = useState<Status>('idle');
-  const [form, setForm] = useState({ name: '', email: '', message: '', website: '' });
+  const [form, setForm] = useState({ name: '', email: '', message: '', zn_hp: '' });
 
   // the free server sleeps when unused: wake it while the visitor is still typing
   useEffect(() => { fetch(`${API_URL}/api/health`).catch(() => {}); }, []);
@@ -46,7 +46,7 @@ export function Contact() {
             <input {...field('email')} type="email" required maxLength={120} autoComplete="email" />
             <label htmlFor="message">Message</label>
             <textarea {...field('message')} required minLength={10} maxLength={3000} rows={6} />
-            <input {...field('website')} className="trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            <input {...field('zn_hp')} className="trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <button className="btn" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Send message'}</button>
             {status === 'failed' && <p className="error" role="alert">The message could not be sent. <a {...writeLink(`Message from ${form.name}`, form.message)}>Send it from your own email instead</a>.</p>}
           </form>

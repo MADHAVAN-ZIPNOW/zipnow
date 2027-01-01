@@ -38,7 +38,7 @@ class Message(BaseModel):
     name: str = Field(min_length=1, max_length=80, pattern=r"^[^\r\n]+$")
     email: str = Field(max_length=120, pattern=r"^[^\s@,;<>]+@[^\s@,;<>]+\.[A-Za-z]{2,}$")
     message: str = Field(min_length=10, max_length=3000)
-    website: str = ""  # hidden field: people leave it empty, bots fill it
+    zn_hp: str = ""  # hidden field for bots; the name is meaningless so that browsers do not auto-fill it
 
 
 def uses_smtp() -> bool:
@@ -85,7 +85,8 @@ def health():
 
 @app.post("/api/contact")
 def contact(m: Message, request: Request):
-    if m.website:
+    if m.zn_hp:
+        print("contact: dropped by the spam trap", flush=True)  # no visitor data in logs
         return {"ok": True}
     # Render adds the visitor's address as the last entry of X-Forwarded-For
     who = request.headers.get("x-forwarded-for", "").split(",")[-1].strip() or (request.client.host if request.client else "?")

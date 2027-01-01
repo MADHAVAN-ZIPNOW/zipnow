@@ -33,7 +33,7 @@ def test_rejects_bad_input(client, bad):
 
 
 def test_bots_are_ignored(client):
-    assert client.post("/api/contact", json={**GOOD, "website": "spam"}).status_code == 200
+    assert client.post("/api/contact", json={**GOOD, "zn_hp": "spam"}).status_code == 200
     assert not client.sent
 
 
