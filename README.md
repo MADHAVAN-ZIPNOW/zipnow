@@ -11,3 +11,5 @@ Static site: AI, Space, Quantum, Company, Contact.
 - Colours: top of `public/styles.css`.
 
 Deploy: push to GitHub, then in Render choose New > Blueprint and pick the repository.
+
+3D scenes are in `public/scene.js`. Library: three.js (MIT, `public/vendor/THREE-LICENSE.txt`). Earth textures: from the three.js examples.

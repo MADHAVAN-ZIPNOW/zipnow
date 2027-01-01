@@ -62,7 +62,7 @@ def page(file: str, title: str, desc: str, body: str) -> None:
 {favicon()}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -89,21 +89,18 @@ def page(file: str, title: str, desc: str, body: str) -> None:
   <p class="legal">&copy; <span data-year>2027</span> ZipNow. All rights reserved.</p>
 </footer>
 <script src="main.js" defer></script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>
 """, encoding="utf-8")
 
 
-ORBIT = """<div class="orbit" aria-hidden="true">
-  <div class="planet"></div>
-  <div class="ring r1"><span class="sat"></span></div>
-  <div class="ring r2"><span class="dot c"></span></div>
-  <div class="ring r3"><span class="dot a"></span></div>
-</div>"""
+def stage(kind: str, label: str) -> str:
+    return (f'<div class="stage" data-scene="{kind}" role="img" aria-label="{label}">'
+            '<img src="assets/logo.png" alt=""></div>')
 
-def brand_orbit() -> str:
-    return ORBIT.replace('<div class="planet"></div>', '<img class="core" src="assets/logo.png" alt="">')
 
+EARTH = stage("earth", "3D view of a satellite orbiting the Earth")
 
 def hero(eyebrow: str, h1: str, lead: str, extra: str = "") -> str:
     return f'<section class="page-hero"><p class="eyebrow">{eyebrow}</p><h1>{h1}</h1><p class="lead">{lead}</p>{extra}</section>'
@@ -122,7 +119,7 @@ HOME = f"""
     <p class="lead">ZipNow is a young technology company. We train our own language models, build assistants that act on your behalf, study how satellites see the Earth, and prepare for the quantum era.</p>
     <div class="actions"><a class="btn" href="ai.html">Explore our products</a><a class="btn ghost" href="about.html">Our story</a></div>
   </div>
-  {brand_orbit()}
+  {EARTH}
 </section>
 
 <section class="stats reveal">
@@ -164,7 +161,11 @@ HOME = f"""
 """
 
 AI = f"""
-{hero("Artificial intelligence", 'Models we build <span class="grad">ourselves.</span>', "Two products so far: a language model trained from scratch, and an assistant that works while you are busy.")}
+<section class="hero">
+  <div><p class="eyebrow">Artificial intelligence</p><h1>Models we build <span class="grad">ourselves.</span></h1>
+  <p class="lead">Two products so far: a language model trained from scratch, and an assistant that works while you are busy.</p></div>
+  {stage("neural", "3D neural network with signals moving through it")}
+</section>
 
 <section class="block product" id="elvarn">
   <div class="reveal"><span class="tag live">Live prototype</span><h2>ELVARN</h2>
@@ -247,7 +248,7 @@ SPACE = f"""
 {hero("Space research", 'Understanding the view <span class="grad">from orbit.</span>', "We are studying how satellites are launched, how they observe the Earth and how they leave orbit. This is learning and research: ZipNow does not operate satellites today.")}
 
 <section class="block split">
-  {ORBIT}
+  {EARTH}
   <div class="reveal">
     <h2>The life of a satellite</h2>
     <ol class="timeline">
@@ -276,7 +277,7 @@ QUANTUM = f"""
 {hero("Quantum &middot; Coming soon", 'The next chapter is <span class="grad">being written.</span>', "Quantum computing works with probabilities rather than plain ones and zeros. Our programme is at the beginning, and we are building the foundations with patience.")}
 
 <section class="block split">
-  <div class="qubit reveal"><canvas id="bloch" aria-label="Animated Bloch sphere showing the state of one qubit" role="img"></canvas><p class="note">A qubit's state, drawn on the Bloch sphere.</p></div>
+  <div class="qubit reveal">{stage("qubit", "3D Bloch sphere showing the state of one qubit")}<p class="note">A qubit's state, drawn on the Bloch sphere. Drag to turn it.</p></div>
   <div class="reveal">
     <h2>Ideas we are exploring</h2>
     <ul class="features">

@@ -12,7 +12,7 @@
 <link rel="icon" href="assets/logo.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800;900&family=Geist+Mono:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -29,12 +29,7 @@
 <section class="page-hero"><p class="eyebrow">Space research</p><h1>Understanding the view <span class="grad">from orbit.</span></h1><p class="lead">We are studying how satellites are launched, how they observe the Earth and how they leave orbit. This is learning and research: ZipNow does not operate satellites today.</p></section>
 
 <section class="block split">
-  <div class="orbit" aria-hidden="true">
-  <div class="planet"></div>
-  <div class="ring r1"><span class="sat"></span></div>
-  <div class="ring r2"><span class="dot c"></span></div>
-  <div class="ring r3"><span class="dot a"></span></div>
-</div>
+  <div class="stage" data-scene="earth" role="img" aria-label="3D view of a satellite orbiting the Earth"><img src="assets/logo.png" alt=""></div>
   <div class="reveal">
     <h2>The life of a satellite</h2>
     <ol class="timeline">
@@ -71,5 +66,6 @@
   <p class="legal">&copy; <span data-year>2027</span> ZipNow. All rights reserved.</p>
 </footer>
 <script src="main.js" defer></script>
+<script type="module" src="scene.js"></script>
 </body>
 </html>
