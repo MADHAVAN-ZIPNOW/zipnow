@@ -37,7 +37,7 @@ p { color: var(--muted); margin-bottom: 1rem; }
   backdrop-filter: blur(14px); background: rgba(3,8,36,.66); border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; font-size: 1.3rem; }
 .brand img { object-fit: contain; }
-.brand span { letter-spacing: .14em; }
+.brand .wordmark { width: 128px; height: auto; }
 nav { display: flex; align-items: center; gap: 2rem; font-size: .95rem; }
 nav > a:not(.btn) { color: var(--muted); transition: color .2s; }
 nav > a:hover, nav > a[aria-current] { color: var(--ink) !important; }

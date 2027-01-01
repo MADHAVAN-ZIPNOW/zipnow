@@ -5,7 +5,7 @@ import { useEffects } from './effects';
 const NAV = [['ai', 'AI'], ['space', 'Space'], ['quantum', 'Quantum'], ['about', 'Company']];
 
 const Brand = () => (
-  <a className="brand" href="/"><img src="/assets/logo.png" alt="" width="34" height="34" /><span>ZipNow</span></a>
+  <a className="brand" href="/"><img src="/assets/logo.png" alt="" width="34" height="34" /><img className="wordmark" src="/assets/wordmark.png" alt="ZipNow" width="128" height="16" /></a>
 );
 
 export function Layout({ current, children }: { current: string; children: ReactNode }) {
