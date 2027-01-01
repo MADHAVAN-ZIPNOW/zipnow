@@ -47,3 +47,20 @@ def test_says_when_mail_is_not_set_up(client, monkeypatch):
     monkeypatch.delenv("MAIL_WEBHOOK_URL")
     assert client.post("/api/contact", json=GOOD).status_code == 503
     assert client.get("/api/health").json() == {"ok": True, "mail": False}
+
+
+def test_smtp_sends_to_the_company_only(monkeypatch):
+    sent = []
+
+    class Server:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def login(self, user, password): assert password == "abcdefgh"
+        def send_message(self, mail): sent.append(mail)
+
+    monkeypatch.setattr(main.smtplib, "SMTP_SSL", Server)
+    monkeypatch.setenv("SMTP_USER", "company@example.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh")
+    assert main.deliver(main.Message(**GOOD)) is True
+    assert sent[0]["To"] == "company@example.com" and sent[0]["Reply-To"] == "asha@example.com"

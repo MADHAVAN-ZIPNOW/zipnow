@@ -1,13 +1,22 @@
 """ZipNow API: receives the website's contact form and e-mails it to the company.
 
+Mail is sent by SMTP when SMTP_USER and SMTP_PASSWORD are set, otherwise through the relay script.
+Render blocks SMTP ports on free web services, so SMTP needs a paid instance there.
+
 Environment:
+  SMTP_USER            Gmail address that sends the mail
+  SMTP_PASSWORD        a Google app password (not the normal password)
+  SMTP_HOST, SMTP_PORT default smtp.gmail.com and 465
+  CONTACT_TO           who receives the messages (default: SMTP_USER)
   MAIL_WEBHOOK_URL     address of the Google Apps Script relay (see mail_relay.gs)
   MAIL_WEBHOOK_SECRET  the same secret as inside the relay
   ALLOWED_ORIGINS      comma-separated website addresses that may call this API
 """
 import os
+import smtplib
 import time
 from collections import defaultdict, deque
+from email.message import EmailMessage
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -30,14 +39,34 @@ class Message(BaseModel):
     website: str = ""  # hidden field: people leave it empty, bots fill it
 
 
+def uses_smtp() -> bool:
+    return bool(os.environ.get("SMTP_USER") and os.environ.get("SMTP_PASSWORD"))
+
+
 def configured() -> bool:
-    return bool(os.environ.get("MAIL_WEBHOOK_URL") and os.environ.get("MAIL_WEBHOOK_SECRET"))
+    return uses_smtp() or bool(os.environ.get("MAIL_WEBHOOK_URL") and os.environ.get("MAIL_WEBHOOK_SECRET"))
+
+
+def deliver_smtp(m: Message, subject: str, body: str) -> bool:
+    mail = EmailMessage()
+    mail["From"] = os.environ["SMTP_USER"]
+    mail["To"] = os.environ.get("CONTACT_TO") or os.environ["SMTP_USER"]  # fixed receiver: visitors cannot choose it
+    mail["Reply-To"] = m.email
+    mail["Subject"] = subject
+    mail.set_content(body)
+    host, port = os.environ.get("SMTP_HOST", "smtp.gmail.com"), int(os.environ.get("SMTP_PORT", "465"))
+    with smtplib.SMTP_SSL(host, port, timeout=30) as server:
+        server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"].replace(" ", ""))
+        server.send_message(mail)
+    return True
 
 
 def deliver(m: Message) -> bool:
+    subject, body = f"ZipNow website: message from {m.name}", f"Name: {m.name}\nEmail: {m.email}\n\n{m.message}"
+    if uses_smtp():
+        return deliver_smtp(m, subject, body)
     r = httpx.post(os.environ["MAIL_WEBHOOK_URL"], timeout=30, follow_redirects=True, json={
-        "secret": os.environ["MAIL_WEBHOOK_SECRET"], "replyTo": m.email, "subject": f"ZipNow website: message from {m.name}",
-        "body": f"Name: {m.name}\nEmail: {m.email}\n\n{m.message}"})
+        "secret": os.environ["MAIL_WEBHOOK_SECRET"], "replyTo": m.email, "subject": subject, "body": body})
     return r.status_code == 200 and r.json().get("ok") is True
 
 
@@ -62,7 +91,7 @@ def contact(m: Message, request: Request):
     seen.append(now)
     try:
         sent = deliver(m)
-    except (httpx.HTTPError, ValueError):
+    except (httpx.HTTPError, ValueError, OSError, smtplib.SMTPException):
         sent = False
     if not sent:
         raise HTTPException(502, "The message could not be sent.")

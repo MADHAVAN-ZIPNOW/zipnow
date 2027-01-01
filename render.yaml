@@ -19,6 +19,10 @@ services:
     envVars:
       - key: ALLOWED_ORIGINS
         value: https://zipnow-website.onrender.com
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
       - key: MAIL_WEBHOOK_URL
         sync: false
       - key: MAIL_WEBHOOK_SECRET
