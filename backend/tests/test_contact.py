@@ -60,6 +60,7 @@ def test_smtp_sends_to_the_company_only(monkeypatch):
         def send_message(self, mail): sent.append(mail)
 
     monkeypatch.setattr(main.smtplib, "SMTP_SSL", Server)
+    monkeypatch.delenv("MAIL_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("SMTP_USER", "company@example.com")
     monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh")
     assert main.deliver(main.Message(**GOOD)) is True

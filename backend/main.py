@@ -1,6 +1,6 @@
 """ZipNow API: receives the website's contact form and e-mails it to the company.
 
-Mail is sent by SMTP when SMTP_USER and SMTP_PASSWORD are set, otherwise through the relay script.
+Mail goes through the relay script when MAIL_WEBHOOK_URL is set, otherwise by SMTP.
 Render blocks SMTP ports on free web services, so SMTP needs a paid instance there.
 
 Environment:
@@ -63,7 +63,8 @@ def deliver_smtp(m: Message, subject: str, body: str) -> bool:
 
 def deliver(m: Message) -> bool:
     subject, body = f"ZipNow website: message from {m.name}", f"Name: {m.name}\nEmail: {m.email}\n\n{m.message}"
-    if uses_smtp():
+    # the relay goes over HTTPS, which works on every plan, so it comes first when it is set up
+    if not os.environ.get("MAIL_WEBHOOK_URL"):
         return deliver_smtp(m, subject, body)
     r = httpx.post(os.environ["MAIL_WEBHOOK_URL"], timeout=30, follow_redirects=True, json={
         "secret": os.environ["MAIL_WEBHOOK_SECRET"], "replyTo": m.email, "subject": subject, "body": body})
