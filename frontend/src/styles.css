@@ -171,6 +171,11 @@ button.btn:disabled { opacity: .6; cursor: progress; }
 .error { color: var(--amber); } .error a { text-decoration: underline; }
 .wrap { overflow-wrap: anywhere; }
 
+.card-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+.card-actions .btn { margin: 0; font-family: inherit; cursor: pointer; }
+button.btn.ghost { border: 1px solid var(--line); }
+.card-actions .btn.ghost { background: transparent; }
+
 /* phones */
 .zoomed { overflow: auto; max-width: 96vw; max-height: 94vh; }
 @media (max-width: 900px) {

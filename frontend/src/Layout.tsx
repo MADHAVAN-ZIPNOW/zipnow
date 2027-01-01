@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { SITE } from './site';
+import { SITE, writeLink } from './site';
 import { useEffects } from './effects';
 
 const NAV = [['ai', 'AI'], ['space', 'Space'], ['quantum', 'Quantum'], ['about', 'Company']];
@@ -35,7 +35,7 @@ export function Layout({ current, children }: { current: string; children: React
           <div><h4>Follow</h4>
             <a href={SITE.instagram} target="_blank" rel="noopener">Instagram</a>
             <a href={SITE.linkedin} target="_blank" rel="noopener">LinkedIn</a>
-            <a href={`mailto:${SITE.email}`}>Email</a>
+            <a {...writeLink('Hello ZipNow')}>Email</a>
           </div>
         </div>
         <p className="legal">© {new Date().getFullYear()} ZipNow. All rights reserved.</p>

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { PageHero } from '../ui';
-import { API_URL, SITE } from '../site';
+import { API_URL, SITE, writeLink } from '../site';
 
 type Status = 'idle' | 'sending' | 'sent' | 'failed';
 
@@ -29,7 +29,8 @@ export function Contact() {
     }
   }
 
-  const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(`Message from ${form.name}`)}&body=${encodeURIComponent(form.message)}`;
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard.writeText(SITE.email).then(() => setCopied(true), () => setCopied(false));
 
   return (
     <>
@@ -47,11 +48,16 @@ export function Contact() {
             <textarea {...field('message')} required minLength={10} maxLength={3000} rows={6} />
             <input {...field('website')} className="trap" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <button className="btn" disabled={status === 'sending'}>{status === 'sending' ? 'Sending…' : 'Send message'}</button>
-            {status === 'failed' && <p className="error" role="alert">The message could not be sent. <a href={mailto}>Send it from your email app instead</a>.</p>}
+            {status === 'failed' && <p className="error" role="alert">The message could not be sent. <a {...writeLink(`Message from ${form.name}`, form.message)}>Send it from your own email instead</a>.</p>}
           </form>
         )}
         <div className="cards">
-          <a className="card ai" href={`mailto:${SITE.email}`}><h3>Email</h3><p className="wrap">{SITE.email}</p><em>Write to us →</em></a>
+          <div className="card ai"><h3>Email</h3><p className="wrap">{SITE.email}</p>
+            <div className="card-actions">
+              <a className="btn small" {...writeLink('Hello ZipNow')}>Write to us</a>
+              <button type="button" className="btn ghost small" onClick={copy}>{copied ? 'Copied ✓' : 'Copy address'}</button>
+            </div>
+          </div>
           <a className="card space" href={SITE.linkedin} target="_blank" rel="noopener"><h3>LinkedIn</h3><p>Follow our work.</p><em>Open →</em></a>
           <a className="card quantum" href={SITE.instagram} target="_blank" rel="noopener"><h3>Instagram</h3><p>See what we are building.</p><em>Open →</em></a>
         </div>
