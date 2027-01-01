@@ -1,15 +1,19 @@
-// ZipNow 3D scenes. Put <div class="stage" data-scene="earth|neural|qubit"> in a page.
-import * as THREE from './vendor/three.module.min.js';
+// ZipNow 3D scenes, used through the <Stage> component.
+import * as THREE from 'three';
+
+export type SceneKind = 'earth' | 'neural' | 'qubit';
+type Context = { scene: THREE.Scene; camera: THREE.PerspectiveCamera };
+type Update = (t: number) => void;
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const loader = new THREE.TextureLoader();
 
-function canvasTexture(w, h, paint, colour = true) {
+function canvasTexture(w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void, colour = true) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  paint(c.getContext('2d'), w, h);
+  paint(c.getContext('2d')!, w, h);
   const t = new THREE.CanvasTexture(c);
   if (colour) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
@@ -17,10 +21,10 @@ function canvasTexture(w, h, paint, colour = true) {
 }
 
 // Soft studio light so that metal has something to reflect.
-function reflections(renderer) {
+function reflections(renderer: THREE.WebGLRenderer) {
   const room = new THREE.Scene();
   room.background = new THREE.Color(0x05081c);
-  [[0xffffff, 6, [6, 4, 5], 5], [0x2f6bff, 3, [-7, 0, 3], 6], [0x9061ff, 2, [2, -6, -4], 6], [0xffd2a0, 3, [3, 6, -5], 4]]
+  ([[0xffffff, 6, [6, 4, 5], 5], [0x2f6bff, 3, [-7, 0, 3], 6], [0x9061ff, 2, [2, -6, -4], 6], [0xffd2a0, 3, [3, 6, -5], 4]] as [number, number, [number, number, number], number][])
     .forEach(([colour, power, pos, size]) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ color: new THREE.Color(colour).multiplyScalar(power), side: THREE.DoubleSide }));
       m.position.set(...pos);
@@ -30,7 +34,7 @@ function reflections(renderer) {
   return new THREE.PMREMGenerator(renderer).fromScene(room, 0.04).texture;
 }
 
-function glowSprite(colour, size) {
+function glowSprite(colour: string, size: number) {
   const map = canvasTexture(128, 128, g => {
     const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     r.addColorStop(0, '#fff');
@@ -56,9 +60,9 @@ const EARTH_VERTEX = `
     gl_Position = projectionMatrix * viewMatrix * p;
   }`;
 
-function earth(sun) {
-  const tex = (name, colour) => {
-    const t = loader.load(`assets/earth/${name}`);
+function earth(sun: THREE.Vector3) {
+  const tex = (name: string, colour = false) => {
+    const t = loader.load(`/assets/earth/${name}`);
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
@@ -98,7 +102,7 @@ function earth(sun) {
   }));
   group.add(globe, clouds, air);
   group.rotation.z = 0.36;
-  return { group, spin: t => { globe.rotation.y = 3.9 + t * 0.035; clouds.rotation.y = t * 0.048; } };
+  return { group, spin: (t: number) => { globe.rotation.y = 3.9 + t * 0.035; clouds.rotation.y = t * 0.048; } };
 }
 
 function satellite() {
@@ -137,14 +141,14 @@ function satellite() {
   const panel = new THREE.MeshPhysicalMaterial({ map: cells, metalness: 0.55, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.15, emissive: 0x0a1550, emissiveIntensity: 0.35 });
 
   const sat = new THREE.Group();
-  const add = (geo, mat, x = 0, y = 0, z = 0, parent = sat) => {
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, parent: THREE.Object3D = sat) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z);
     parent.add(m);
     return m;
   };
-  const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-  const rod = (a, b, r, mat) => {
+  const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, mat: THREE.Material) => {
     const d = b.clone().sub(a), m = add(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
     m.position.copy(a).addScaledVector(d, 0.5);
     m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize());
@@ -206,7 +210,7 @@ function satellite() {
   return { sat, beacon };
 }
 
-function earthScene({ scene, camera }) {
+function earthScene({ scene, camera }: Context): Update {
   const sun = V(0.75, 0.35, 0.56).normalize();
   const key = new THREE.DirectionalLight(0xfff1dc, 3.2);
   key.position.copy(sun).multiplyScalar(10);
@@ -239,15 +243,15 @@ function earthScene({ scene, camera }) {
 
 /* ---------- Neural network ---------- */
 
-function neuralScene({ scene, camera }) {
+function neuralScene({ scene, camera }: Context): Update {
   camera.position.set(0, 0, 8.4);
   const group = new THREE.Group(), n = 260;
   const nodes = Array.from({ length: n }, (_, i) => {
     const y = 1 - 2 * (i + 0.5) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996;
     return V(Math.cos(a) * r, y, Math.sin(a) * r).multiplyScalar(i % 4 ? 2.25 : 1.45);
   });
-  const links = [], pos = [], col = [], blue = new THREE.Color(0x2fd6ff), violet = new THREE.Color(0x9061ff);
-  nodes.forEach((p, i) => nodes.map((q, j) => [p.distanceTo(q), j]).filter(([, j]) => j > i).sort((a, b) => a[0] - b[0]).slice(0, 3)
+  const links: [THREE.Vector3, THREE.Vector3][] = [], pos: number[] = [], col: number[] = [], blue = new THREE.Color(0x2fd6ff), violet = new THREE.Color(0x9061ff);
+  nodes.forEach((p, i) => nodes.map((q, j): [number, number] => [p.distanceTo(q), j]).filter(([, j]) => j > i).sort((a, b) => a[0] - b[0]).slice(0, 3)
     .forEach(([d, j]) => { if (d < 1.15) links.push([p, nodes[j]]); }));
   links.forEach(([a, b]) => [a, b].forEach(p => {
     const c = blue.clone().lerp(violet, (p.x + 2.25) / 4.5);
@@ -281,7 +285,7 @@ function neuralScene({ scene, camera }) {
 
 /* ---------- Qubit ---------- */
 
-function qubitScene({ scene, camera }) {
+function qubitScene({ scene, camera }: Context): Update {
   camera.position.set(0, 1.7, 9.4);
   camera.lookAt(0, 0, 0);
   const key = new THREE.DirectionalLight(0xffffff, 2.5);
@@ -290,7 +294,7 @@ function qubitScene({ scene, camera }) {
   const group = new THREE.Group();
   group.add(new THREE.Mesh(new THREE.SphereGeometry(2, 96, 96), new THREE.MeshPhysicalMaterial({
     color: 0x4a6cff, metalness: 0.1, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.16, depthWrite: false })));
-  const hoop = (colour, rx, ry, radius = 2, thick = 0.012) => {
+  const hoop = (colour: THREE.ColorRepresentation, rx: number, ry: number, radius = 2, thick = 0.012) => {
     const m = new THREE.Mesh(new THREE.TorusGeometry(radius, thick, 10, 160), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.75 }));
     m.rotation.set(rx, ry, 0);
     group.add(m);
@@ -299,7 +303,7 @@ function qubitScene({ scene, camera }) {
   hoop(0x2fd6ff, Math.PI / 2, 0, 2, 0.018);
   hoop(0x6f7cff, 0, 0);
   hoop(0x6f7cff, 0, Math.PI / 2);
-  const orbits = [[0.9, 0.5, 2.55, '#9061ff'], [2.1, -0.6, 2.75, '#2fd6ff']].map(([rx, ry, r, c]) => {
+  const orbits = ([[0.9, 0.5, 2.55, '#9061ff'], [2.1, -0.6, 2.75, '#2fd6ff']] as [number, number, number, string][]).map(([rx, ry, r, c]) => {
     const ring = hoop(new THREE.Color(c), rx, ry, r, 0.006), dot = glowSprite(c, 0.5);
     group.add(dot);
     return { ring, dot, r };
@@ -314,7 +318,7 @@ function qubitScene({ scene, camera }) {
   tip.position.y = 1.9;
   arrow.add(shaft, head, tip);
   group.add(arrow, glowSprite('#ffffff', 0.5));
-  for (const [text, y] of [['|0⟩', 2.45], ['|1⟩', -2.45]]) {
+  for (const [text, y] of [['|0⟩', 2.45], ['|1⟩', -2.45]] as [string, number][]) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(256, 128, g => {
       g.font = '600 76px "Geist Mono", monospace';
       g.fillStyle = '#fff';
@@ -339,34 +343,40 @@ function qubitScene({ scene, camera }) {
 
 /* ---------- Runner ---------- */
 
-const SCENES = { earth: earthScene, neural: neuralScene, qubit: qubitScene };
+const SCENES: Record<SceneKind, (c: Context) => Update> = { earth: earthScene, neural: neuralScene, qubit: qubitScene };
 
-document.querySelectorAll('.stage').forEach(stage => {
-  let renderer;
+export function mount(stage: HTMLElement, kind: SceneKind): () => void {
+  let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   } catch {
-    return; // no WebGL: the logo inside the stage stays visible
+    return () => {}; // no WebGL: the logo inside the stage stays visible
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  const phone = matchMedia('(max-width: 900px)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.6 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
   scene.environment = reflections(renderer);
-  const update = SCENES[stage.dataset.scene]({ scene, camera });
-  stage.replaceChildren(renderer.domElement);
+  const update = SCENES[kind]({ scene, camera });
+  const fallback = stage.firstElementChild as HTMLElement | null;
+  if (fallback) fallback.style.display = 'none';
+  stage.appendChild(renderer.domElement);
 
-  // drag to turn the view
-  let turn = 0, target = 0, tilt = 0, dragging = false, lastX = 0;
+  // drag sideways to turn the view; up and down still scrolls the page
+  let turn = 0, target = 0, tilt = 0, dragging = false, lastX = 0, visible = true;
   const home = camera.position.clone(), radius = home.length();
-  stage.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; });
-  addEventListener('pointerup', () => { dragging = false; });
-  addEventListener('pointermove', e => {
+  const down = (e: PointerEvent) => { dragging = true; lastX = e.clientX; };
+  const up = () => { dragging = false; };
+  const move = (e: PointerEvent) => {
     if (dragging) { target = Math.max(-0.9, Math.min(0.9, target - (e.clientX - lastX) * 0.005)); lastX = e.clientX; }
-    tilt = (e.clientY / innerHeight - 0.5) * 0.12;
-  });
+    if (e.pointerType === 'mouse') tilt = (e.clientY / innerHeight - 0.5) * 0.12;
+  };
+  stage.addEventListener('pointerdown', down);
+  addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
+  addEventListener('pointermove', move);
 
-  let visible = true;
-  const draw = ms => {
+  const draw = (ms: number) => {
     const t = still ? 8 : ms / 1000;
     turn += (target - turn) * 0.08;
     const base = Math.asin(home.y / radius) + (still ? 0 : tilt);
@@ -375,14 +385,28 @@ document.querySelectorAll('.stage').forEach(stage => {
     update(t);
     renderer.render(scene, camera);
   };
-  const size = () => {
+  const resize = () => {
     const w = stage.clientWidth;
     renderer.setSize(w, w, false);
     draw(performance.now());
   };
-  addEventListener('resize', size);
-  size();
-  if (still) { THREE.DefaultLoadingManager.onLoad = size; setTimeout(size, 1500); return; }
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
-  renderer.setAnimationLoop(ms => { if (visible) draw(ms); });
-});
+  addEventListener('resize', resize);
+  resize();
+  const watch = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+  watch.observe(stage);
+  let late = 0;
+  if (still) late = window.setTimeout(resize, 1500);
+  else renderer.setAnimationLoop(ms => { if (visible) draw(ms); });
+
+  return () => {
+    renderer.setAnimationLoop(null);
+    clearTimeout(late);
+    watch.disconnect();
+    removeEventListener('resize', resize);
+    removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
+    removeEventListener('pointermove', move);
+    renderer.domElement.remove();
+    renderer.dispose();
+  };
+}

@@ -1,15 +1,11 @@
 # ZipNow website
 
-Static site: AI, Space, Quantum, Company, Contact.
+- `frontend/`: React + TypeScript (Vite). 3D scenes use three.js (`src/scene.ts`).
+- `backend/`: FastAPI. Receives the contact form and e-mails it through `mail_relay.gs`.
 
-    python build.py                          # rebuild the pages
-    python -m http.server 8080 -d public     # preview at http://localhost:8080
+    cd frontend && npm install && npm run dev
+    cd backend && pip install -r requirements.txt && python -m uvicorn main:app --port 8000
+    python -m pytest backend/tests
 
-- Contact e-mail and social links: `SITE` at the top of `build.py`.
-- Logo: `public/assets/logo.png` (mark) and `logo-full.webp`.
-- Space pictures: `public/assets/space/`, listed with their titles in `GALLERY` in `build.py`.
-- Colours: top of `public/styles.css`.
-
-Deploy: push to GitHub, then in Render choose New > Blueprint and pick the repository.
-
-3D scenes are in `public/scene.js`. Library: three.js (MIT, `public/vendor/THREE-LICENSE.txt`). Earth textures: from the three.js examples.
+Contact details: `frontend/src/site.ts`. Colours: top of `frontend/src/styles.css`.
+Earth textures come from the three.js examples.
