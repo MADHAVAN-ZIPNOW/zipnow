@@ -6,7 +6,8 @@ Render blocks SMTP ports on free web services, so SMTP needs a paid instance the
 Environment:
   SMTP_USER            Gmail address that sends the mail
   SMTP_PASSWORD        a Google app password (not the normal password)
-  SMTP_HOST, SMTP_PORT default smtp.gmail.com and 465
+  SMTP_HOST, SMTP_PORT default smtp-relay.brevo.com and 2525 (Render's free plan blocks 25, 465 and 587, not 2525)
+  MAIL_FROM            sender address, verified in the mail service (default: SMTP_USER)
   CONTACT_TO           who receives the messages (default: SMTP_USER)
   MAIL_WEBHOOK_URL     address of the Google Apps Script relay (see mail_relay.gs)
   MAIL_WEBHOOK_SECRET  the same secret as inside the relay
@@ -14,6 +15,7 @@ Environment:
 """
 import os
 import smtplib
+import ssl
 import time
 from collections import defaultdict, deque
 from email.message import EmailMessage
@@ -49,13 +51,17 @@ def configured() -> bool:
 
 def deliver_smtp(m: Message, subject: str, body: str) -> bool:
     mail = EmailMessage()
-    mail["From"] = os.environ["SMTP_USER"]
-    mail["To"] = os.environ.get("CONTACT_TO") or os.environ["SMTP_USER"]  # fixed receiver: visitors cannot choose it
+    mail["From"] = os.environ.get("MAIL_FROM") or os.environ["SMTP_USER"]
+    mail["To"] = os.environ.get("CONTACT_TO") or mail["From"]  # fixed receiver: visitors cannot choose it
     mail["Reply-To"] = m.email
     mail["Subject"] = subject
     mail.set_content(body)
-    host, port = os.environ.get("SMTP_HOST", "smtp.gmail.com"), int(os.environ.get("SMTP_PORT", "465"))
-    with smtplib.SMTP_SSL(host, port, timeout=30) as server:
+    host, port = os.environ.get("SMTP_HOST", "smtp-relay.brevo.com"), int(os.environ.get("SMTP_PORT", "2525"))
+    context = ssl.create_default_context()
+    server = smtplib.SMTP_SSL(host, port, timeout=30, context=context) if port == 465 else smtplib.SMTP(host, port, timeout=30)
+    with server:
+        if port != 465:
+            server.starttls(context=context)
         server.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"].replace(" ", ""))
         server.send_message(mail)
     return True

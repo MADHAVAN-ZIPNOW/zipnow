@@ -56,10 +56,11 @@ def test_smtp_sends_to_the_company_only(monkeypatch):
         def __init__(self, *a, **k): pass
         def __enter__(self): return self
         def __exit__(self, *a): return False
+        def starttls(self, context=None): pass
         def login(self, user, password): assert password == "abcdefgh"
         def send_message(self, mail): sent.append(mail)
 
-    monkeypatch.setattr(main.smtplib, "SMTP_SSL", Server)
+    monkeypatch.setattr(main.smtplib, "SMTP", Server)
     monkeypatch.delenv("MAIL_WEBHOOK_URL", raising=False)
     monkeypatch.setenv("SMTP_USER", "company@example.com")
     monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh")
