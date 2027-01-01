@@ -13,8 +13,7 @@ GOOD = {"name": "Asha", "email": "asha@example.com", "message": "Hello, I would 
 @pytest.fixture
 def client(monkeypatch):
     main.recent.clear()
-    monkeypatch.setenv("MAIL_WEBHOOK_URL", "https://relay.invalid")
-    monkeypatch.setenv("MAIL_WEBHOOK_SECRET", "s")
+    monkeypatch.setenv("GH_MAIL_TOKEN", "t")
     sent = []
     monkeypatch.setattr(main, "deliver", lambda m: sent.append(m) or True)
     client = TestClient(main.app)
@@ -44,7 +43,7 @@ def test_rate_limit(client):
 
 
 def test_says_when_mail_is_not_set_up(client, monkeypatch):
-    monkeypatch.delenv("MAIL_WEBHOOK_URL")
+    monkeypatch.delenv("GH_MAIL_TOKEN")
     assert client.post("/api/contact", json=GOOD).status_code == 503
     assert client.get("/api/health").json() == {"ok": True, "mail": False}
 
@@ -61,8 +60,23 @@ def test_smtp_sends_to_the_company_only(monkeypatch):
         def send_message(self, mail): sent.append(mail)
 
     monkeypatch.setattr(main.smtplib, "SMTP", Server)
-    monkeypatch.delenv("MAIL_WEBHOOK_URL", raising=False)
+    monkeypatch.delenv("GH_MAIL_TOKEN", raising=False)
     monkeypatch.setenv("SMTP_USER", "company@example.com")
     monkeypatch.setenv("SMTP_PASSWORD", "abcd efgh")
     assert main.deliver(main.Message(**GOOD)) is True
     assert sent[0]["To"] == "company@example.com" and sent[0]["Reply-To"] == "asha@example.com"
+
+
+def test_hands_the_message_to_github(monkeypatch):
+    calls = []
+    monkeypatch.setenv("GH_MAIL_TOKEN", "t")
+    monkeypatch.setattr(main.httpx, "post", lambda url, **k: calls.append((url, k)) or main.httpx.Response(204))
+    assert main.deliver(main.Message(**GOOD)) is True
+    assert calls[0][0].endswith("/MADHAVAN-ZIPNOW/zipnow/actions/workflows/mail.yml/dispatches")
+    assert calls[0][1]["json"]["inputs"]["email"] == "asha@example.com"
+
+
+def test_the_job_mails_the_company_only():
+    import send_mail
+    mail = send_mail.build(GOOD, "company@example.com")
+    assert mail["To"] == "company@example.com" and mail["Reply-To"] == "asha@example.com"

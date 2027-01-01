@@ -1,16 +1,16 @@
 """ZipNow API: receives the website's contact form and e-mails it to the company.
 
-Mail goes through the relay script when MAIL_WEBHOOK_URL is set, otherwise by SMTP.
-Render blocks SMTP ports on free web services, so SMTP needs a paid instance there.
+Render's free plan blocks SMTP, so with GH_MAIL_TOKEN set the message is handed to a GitHub Actions
+job (.github/workflows/mail.yml), which sends it by Gmail SMTP. Without it this API uses SMTP itself.
 
 Environment:
+  GH_MAIL_TOKEN        GitHub token allowed to run Actions in the website's repository
+  GH_REPO              that repository (default MADHAVAN-ZIPNOW/zipnow)
   SMTP_USER            Gmail address that sends the mail
   SMTP_PASSWORD        a Google app password (not the normal password)
   SMTP_HOST, SMTP_PORT default smtp-relay.brevo.com and 2525 (Render's free plan blocks 25, 465 and 587, not 2525)
   MAIL_FROM            sender address, verified in the mail service (default: SMTP_USER)
   CONTACT_TO           who receives the messages (default: SMTP_USER)
-  MAIL_WEBHOOK_URL     address of the Google Apps Script relay (see mail_relay.gs)
-  MAIL_WEBHOOK_SECRET  the same secret as inside the relay
   ALLOWED_ORIGINS      comma-separated website addresses that may call this API
 """
 import os
@@ -46,7 +46,7 @@ def uses_smtp() -> bool:
 
 
 def configured() -> bool:
-    return uses_smtp() or bool(os.environ.get("MAIL_WEBHOOK_URL") and os.environ.get("MAIL_WEBHOOK_SECRET"))
+    return uses_smtp() or bool(os.environ.get("GH_MAIL_TOKEN"))
 
 
 def deliver_smtp(m: Message, subject: str, body: str) -> bool:
@@ -68,13 +68,14 @@ def deliver_smtp(m: Message, subject: str, body: str) -> bool:
 
 
 def deliver(m: Message) -> bool:
-    subject, body = f"ZipNow website: message from {m.name}", f"Name: {m.name}\nEmail: {m.email}\n\n{m.message}"
-    # the relay goes over HTTPS, which works on every plan, so it comes first when it is set up
-    if not os.environ.get("MAIL_WEBHOOK_URL"):
-        return deliver_smtp(m, subject, body)
-    r = httpx.post(os.environ["MAIL_WEBHOOK_URL"], timeout=30, follow_redirects=True, json={
-        "secret": os.environ["MAIL_WEBHOOK_SECRET"], "replyTo": m.email, "subject": subject, "body": body})
-    return r.status_code == 200 and r.json().get("ok") is True
+    token = os.environ.get("GH_MAIL_TOKEN")
+    if not token:
+        return deliver_smtp(m, f"ZipNow website: message from {m.name}", f"Name: {m.name}\nEmail: {m.email}\n\n{m.message}")
+    repo = os.environ.get("GH_REPO", "MADHAVAN-ZIPNOW/zipnow")
+    r = httpx.post(f"https://api.github.com/repos/{repo}/actions/workflows/mail.yml/dispatches", timeout=30,
+                   headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
+                   json={"ref": "main", "inputs": {"name": m.name, "email": m.email, "message": m.message}})
+    return r.status_code in (200, 204)
 
 
 @app.get("/api/health")

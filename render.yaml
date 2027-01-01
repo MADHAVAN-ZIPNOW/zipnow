@@ -29,7 +29,5 @@ services:
         sync: false
       - key: SMTP_PASSWORD
         sync: false
-      - key: MAIL_WEBHOOK_URL
-        sync: false
-      - key: MAIL_WEBHOOK_SECRET
+      - key: GH_MAIL_TOKEN
         sync: false

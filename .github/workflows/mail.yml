@@ -1,0 +1,21 @@
+# Sends one contact-form message by Gmail SMTP. The website's API starts this job.
+# It runs here because Render's free plan blocks outgoing SMTP.
+name: Send contact mail
+on:
+  workflow_dispatch:
+    inputs:
+      name: { required: true, type: string }
+      email: { required: true, type: string }
+      message: { required: true, type: string }
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 backend/send_mail.py
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
